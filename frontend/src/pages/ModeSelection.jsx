@@ -1,8 +1,12 @@
 import { useState } from "react";
+import BackButton from "../components/BackButton";
+import { EXECUTIVE_INSTITUTE_COLLEGE } from "../utils/courseData";
+import { saveStudentMode } from "../utils/api";
 import styles from "./ModeSelection.module.css";
 
-export default function ModeSelection({ student, course, onComplete }) {
-  const [mode, setMode] = useState("");
+export default function ModeSelection({ student, course, onComplete, onBack }) {
+  const onlineOnly = student.collegeName === EXECUTIVE_INSTITUTE_COLLEGE;
+  const [mode, setMode] = useState(onlineOnly ? "online" : "");
   const [nocFile, setNocFile] = useState(null);
   const [nocError, setNocError] = useState("");
   const [modeError, setModeError] = useState("");
@@ -43,20 +47,19 @@ export default function ModeSelection({ student, course, onComplete }) {
       return;
     }
 
-    if (mode === "online" && !nocFile) {
+    if (mode === "online" && !onlineOnly && !nocFile) {
       setNocError("Please upload your NOC in PDF format");
       return;
     }
 
     setUploading(true);
 
-    // If online, upload NOC to backend
-    if (mode === "online") {
-      const formData = new FormData();
-      formData.append("noc", nocFile);
-      formData.append("studentId", student._id);
+    try {
+      if (mode === "online" && !onlineOnly) {
+        const formData = new FormData();
+        formData.append("noc", nocFile);
+        formData.append("studentId", student._id);
 
-      try {
         const response = await fetch(`/api/students/${student._id}/noc`, {
           method: "POST",
           body: formData,
@@ -64,22 +67,27 @@ export default function ModeSelection({ student, course, onComplete }) {
         const result = await response.json();
         if (!response.ok) {
           setNocError(result.message || "Failed to upload NOC. Please try again.");
-          setUploading(false);
           return;
         }
-      } catch (error) {
-        setNocError("Upload failed. Please try again.");
-        setUploading(false);
+      }
+
+      const result = await saveStudentMode(student._id, mode);
+      if (!result.ok) {
+        setModeError(result.message || "Failed to save your mode. Please try again.");
         return;
       }
-    }
 
-    setUploading(false);
-    onComplete(mode);
+      onComplete(mode);
+    } catch (error) {
+      setModeError("Unable to save your mode. Please try again.");
+    } finally {
+      setUploading(false);
+    }
   }
 
   return (
     <div className={styles.card}>
+      <BackButton onClick={onBack} />
       <div className={styles.header}>
         <div className={styles.icon}>🏫</div>
         <h1 className={styles.title}>Select Internship Mode</h1>
@@ -106,22 +114,24 @@ export default function ModeSelection({ student, course, onComplete }) {
               <div className={`${styles.radio} ${mode === "online" ? styles.radioSelected : ""}`} />
             </div>
 
-            <div
-              className={`${styles.modeCard} ${mode === "offline" ? styles.selected : ""}`}
-              onClick={() => handleModeSelect("offline")}
-            >
-              <div className={styles.modeIcon}>🏢</div>
-              <div className={styles.modeInfo}>
-                <span className={styles.modeName}>Offline</span>
-                <span className={styles.modeDesc}>In-person, visit office regularly</span>
+            {!onlineOnly && (
+              <div
+                className={`${styles.modeCard} ${mode === "offline" ? styles.selected : ""}`}
+                onClick={() => handleModeSelect("offline")}
+              >
+                <div className={styles.modeIcon}>🏢</div>
+                <div className={styles.modeInfo}>
+                  <span className={styles.modeName}>Offline</span>
+                  <span className={styles.modeDesc}>In-person, visit office regularly</span>
+                </div>
+                <div className={`${styles.radio} ${mode === "offline" ? styles.radioSelected : ""}`} />
               </div>
-              <div className={`${styles.radio} ${mode === "offline" ? styles.radioSelected : ""}`} />
-            </div>
+            )}
           </div>
         </div>
 
         {/* NOC Upload — only for Online */}
-        {mode === "online" && (
+        {mode === "online" && !onlineOnly && (
           <div className={styles.group}>
             <label className={styles.label}>Upload NOC (No Objection Certificate)</label>
             <p className={styles.hint}>
@@ -156,7 +166,7 @@ export default function ModeSelection({ student, course, onComplete }) {
         )}
 
         <button type="submit" className={styles.submitBtn} disabled={uploading}>
-          {uploading ? "Uploading..." : "Continue to Payment →"}
+          {uploading ? "Saving..." : "Continue to Payment →"}
         </button>
       </form>
     </div>
