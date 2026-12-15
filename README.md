@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # Student Registration System
 
 React + Vite frontend with Node.js/Express backend and MongoDB database.
@@ -30,10 +29,16 @@ npm install
 ```bash
 # In backend folder, create .env file:
 cp .env.example .env
-# Then edit .env with your MongoDB URI
+# Then edit .env with your MongoDB credentials
 ```
 
-### 3. Run the apps
+### 3. Configure MongoDB Atlas
+
+1. In Atlas, create a cluster and a database user.
+2. Add your current IP address under Network Access.
+3. Copy the Atlas connection string into `backend/.env`.
+
+### 4. Run the apps
 
 ```bash
 # Terminal 1 — Backend (port 5000)
@@ -62,6 +67,3 @@ npm run dev
 | Backend | Node.js, Express |
 | Database | MongoDB, Mongoose |
 | Validation | express-validator (backend), custom (frontend) |
-=======
-# student-registration
->>>>>>> be1dd1afb9f165276c09bdc4cb13c6dc4b7b2dda
