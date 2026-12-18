@@ -24,8 +24,8 @@ export function validatePhone(phone) {
 }
 
 export function validateCollegeName(college) {
-  if (!college.trim()) return "College name is required";
-  if (college.trim().length < 3) return "College name must be at least 3 characters";
+  if (!college.trim()) return "Institute name is required";
+  if (college.trim().length < 3) return "Institute name must be at least 3 characters";
   return "";
 }
 

@@ -1,7 +1,28 @@
 import { useState, useEffect } from "react";
 import * as XLSX from "xlsx";
-import { getAdminStudents, updatePaymentStatus } from "../utils/api";
+import {
+  getAdminStudents,
+  updatePaymentStatus,
+  getAdminColleges,
+  addCollege,
+  deleteCollege,
+  updateStudentRecord,
+} from "../utils/api";
+import {
+  validateEmail,
+  validateFullName,
+  validatePhone,
+  validateRollNumber,
+} from "../utils/validators";
 import styles from "./AdminPanel.module.css";
+
+const emptyEditForm = {
+  fullName: "",
+  collegeName: "",
+  rollNumber: "",
+  email: "",
+  phone: "",
+};
 
 export default function AdminPanel({ onLogout }) {
   const [students, setStudents] = useState([]);
@@ -12,10 +33,107 @@ export default function AdminPanel({ onLogout }) {
   const [selectedStudent, setSelectedStudent] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [screenshotError, setScreenshotError] = useState(null);
+  const [colleges, setColleges] = useState([]);
+  const [collegeModalOpen, setCollegeModalOpen] = useState(false);
+  const [collegeName, setCollegeName] = useState("");
+  const [collegeSearch, setCollegeSearch] = useState("");
+  const [collegeLoading, setCollegeLoading] = useState(false);
+  const [collegeError, setCollegeError] = useState(null);
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [editingStudentId, setEditingStudentId] = useState("");
+  const [editForm, setEditForm] = useState(emptyEditForm);
+  const [editLoading, setEditLoading] = useState(false);
+  const [editError, setEditError] = useState(null);
+  const [editSuccess, setEditSuccess] = useState("");
 
   useEffect(() => {
     fetchStudents();
+    fetchColleges();
   }, []);
+
+  async function fetchColleges() {
+    const token = localStorage.getItem("adminToken");
+    if (!token) {
+      setCollegeError("Admin authentication required.");
+      onLogout();
+      return;
+    }
+
+    try {
+      const data = await getAdminColleges(token);
+      if (data.ok) {
+        setColleges(data.data);
+      } else {
+        setCollegeError(data.message || "Unable to load institutes.");
+        if (data.status === 401) onLogout();
+      }
+    } catch (err) {
+      setCollegeError("Unable to load institutes.");
+    }
+  }
+
+  async function handleAddCollege(e) {
+    e.preventDefault();
+    const name = collegeName.trim();
+    if (name.length < 3) {
+      setCollegeError("Name must be at least 3 characters.");
+      return;
+    }
+
+    const token = localStorage.getItem("adminToken");
+    if (!token) {
+      setCollegeError("Admin authentication required.");
+      onLogout();
+      return;
+    }
+
+    setCollegeLoading(true);
+    setCollegeError(null);
+    try {
+      const data = await addCollege(name, token);
+      if (data.ok) {
+        setColleges((prev) =>
+          [...prev.filter((item) => item._id !== data.data._id), data.data]
+            .sort((a, b) => a.name.localeCompare(b.name))
+        );
+        setCollegeName("");
+      } else {
+        setCollegeError(data.message || "Unable to add institute.");
+        if (data.status === 401) onLogout();
+      }
+    } catch (err) {
+      setCollegeError("Server error. Please try again.");
+    } finally {
+      setCollegeLoading(false);
+    }
+  }
+
+  async function handleDeleteCollege(college) {
+    if (!window.confirm(`Permanently remove "${college.name}"? Students will no longer see it.`)) return;
+
+    const token = localStorage.getItem("adminToken");
+    if (!token) {
+      setCollegeError("Admin authentication required.");
+      onLogout();
+      return;
+    }
+
+    setCollegeLoading(true);
+    setCollegeError(null);
+    try {
+      const data = await deleteCollege(college._id, token);
+      if (data.ok) {
+        setColleges((prev) => prev.filter((item) => item._id !== college._id));
+      } else {
+        setCollegeError(data.message || "Unable to remove institute.");
+        if (data.status === 401) onLogout();
+      }
+    } catch (err) {
+      setCollegeError("Server error. Please try again.");
+    } finally {
+      setCollegeLoading(false);
+    }
+  }
 
   async function fetchStudents() {
     setLoading(true);
@@ -40,6 +158,97 @@ export default function AdminPanel({ onLogout }) {
       setError("Server error. Please try again.");
     } finally {
       setLoading(false);
+    }
+  }
+
+  function openStudentEditor() {
+    setEditingStudentId("");
+    setEditForm(emptyEditForm);
+    setEditError(null);
+    setEditSuccess("");
+    setEditModalOpen(true);
+  }
+
+  function handleEditStudentSelect(studentId) {
+    setEditingStudentId(studentId);
+    setEditError(null);
+    setEditSuccess("");
+    const student = students.find((item) => item._id === studentId);
+    setEditForm(student ? {
+      fullName: student.fullName || "",
+      collegeName: student.collegeName || "",
+      rollNumber: student.rollNumber || "",
+      email: student.email || "",
+      phone: student.phone || "",
+    } : emptyEditForm);
+  }
+
+  async function handleEditStudentSubmit(e) {
+    e.preventDefault();
+    if (!editingStudentId) {
+      setEditError("Please select a student.");
+      return;
+    }
+
+    const normalizedForm = {
+      fullName: editForm.fullName.trim(),
+      collegeName: editForm.collegeName.trim(),
+      rollNumber: editForm.rollNumber.trim(),
+      email: editForm.email.trim().toLowerCase(),
+      phone: editForm.phone.replace(/\s+/g, ""),
+    };
+    const validationErrors = [
+      validateFullName(normalizedForm.fullName),
+      normalizedForm.collegeName.length < 3
+        ? "Institute name must be at least 3 characters."
+        : normalizedForm.collegeName.length > 150
+          ? "Institute name must not exceed 150 characters."
+          : "",
+      validateRollNumber(normalizedForm.rollNumber),
+      validateEmail(normalizedForm.email),
+      validatePhone(normalizedForm.phone),
+    ].filter(Boolean);
+
+    if (validationErrors.length > 0) {
+      setEditError(validationErrors.join(". "));
+      return;
+    }
+
+    const token = localStorage.getItem("adminToken");
+    if (!token) {
+      setEditError("Admin authentication required.");
+      onLogout();
+      return;
+    }
+
+    setEditLoading(true);
+    setEditError(null);
+    setEditSuccess("");
+    try {
+      const result = await updateStudentRecord(
+        editingStudentId,
+        normalizedForm,
+        token
+      );
+      if (result.ok) {
+        setStudents((prev) =>
+          prev.map((student) =>
+            student._id === editingStudentId ? result.data : student
+          )
+        );
+        setSelectedStudent((prev) =>
+          prev?._id === editingStudentId ? result.data : prev
+        );
+        setEditForm(normalizedForm);
+        setEditSuccess("Student record updated successfully.");
+      } else {
+        setEditError(result.message || "Unable to update student record.");
+        if (result.status === 401) onLogout();
+      }
+    } catch (err) {
+      setEditError("Server error. Please try again.");
+    } finally {
+      setEditLoading(false);
     }
   }
 
@@ -112,7 +321,7 @@ export default function AdminPanel({ onLogout }) {
   }
 
   // ── filtered আগে define করা হচ্ছে ──
-  const filtered = students.filter((s) => {
+  const matchingStudents = students.filter((s) => {
     const studentMode = typeof s.mode === "string" ? s.mode.trim().toLowerCase() : "";
     const matchesFilter =
       filter === "all" ||
@@ -129,12 +338,26 @@ export default function AdminPanel({ onLogout }) {
     return matchesFilter && matchesSearch;
   });
 
+  const filtered = search.trim()
+    ? [...matchingStudents].sort((a, b) =>
+        (a.fullName || "").localeCompare(b.fullName || "", undefined, { sensitivity: "base" })
+      )
+    : matchingStudents;
+
+  const visibleColleges = colleges
+    .filter((college) =>
+      college.name.toLowerCase().includes(collegeSearch.trim().toLowerCase())
+    )
+    .sort((a, b) =>
+      a.name.localeCompare(b.name, undefined, { sensitivity: "base" })
+    );
+
   // ── filtered এর পরে define করা হচ্ছে ──
   function handleDownloadExcel() {
     const rows = filtered.map((s, i) => ({
       "#": i + 1,
       "Full Name": s.fullName,
-      "College": s.collegeName,
+      "Institute Name": s.collegeName,
       "Roll Number": s.rollNumber || "—",
       "Email": s.email,
       "Phone": s.phone,
@@ -169,6 +392,22 @@ export default function AdminPanel({ onLogout }) {
         </div>
         <div style={{ display: "flex", gap: "10px" }}>
           <button
+            className={styles.editStudentBtn}
+            onClick={openStudentEditor}
+            disabled={loading || students.length === 0}
+          >
+            Edit Student Records
+          </button>
+          <button
+            className={styles.collegeBtn}
+            onClick={() => {
+              setCollegeError(null);
+              setCollegeModalOpen(true);
+            }}
+          >
+            + Add Institute
+          </button>
+          <button
             className={styles.excelBtn}
             onClick={handleDownloadExcel}
             disabled={filtered.length === 0}
@@ -185,7 +424,7 @@ export default function AdminPanel({ onLogout }) {
         <input
           className={styles.search}
           type="text"
-          placeholder="Search by name, email, phone, roll no, college..."
+          placeholder="Search by name, email, phone, roll no, or institute..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -218,7 +457,7 @@ export default function AdminPanel({ onLogout }) {
               <tr>
                 <th>#</th>
                 <th>Name</th>
-                <th>College</th>
+                <th>Institute Name</th>
                 <th>Roll No.</th>
                 <th>Email</th>
                 <th>Phone</th>
@@ -271,6 +510,134 @@ export default function AdminPanel({ onLogout }) {
         </div>
       )}
 
+      {editModalOpen && (
+        <div className={styles.overlay} onClick={() => setEditModalOpen(false)}>
+          <div
+            className={`${styles.modal} ${styles.editModal}`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              className={styles.closeBtn}
+              onClick={() => setEditModalOpen(false)}
+              aria-label="Close student editor"
+            >
+              ✕
+            </button>
+            <h2 className={styles.modalTitle}>Edit Student Records</h2>
+
+            <div className={styles.editField}>
+              <label className={styles.editLabel} htmlFor="editStudent">
+                Select Student
+              </label>
+              <select
+                id="editStudent"
+                className={styles.editInput}
+                value={editingStudentId}
+                onChange={(e) => handleEditStudentSelect(e.target.value)}
+              >
+                <option value="">-- Choose a student --</option>
+                {[...students]
+                  .sort((a, b) =>
+                    (a.fullName || "").localeCompare(
+                      b.fullName || "",
+                      undefined,
+                      { sensitivity: "base" }
+                    )
+                  )
+                  .map((student) => (
+                    <option key={student._id} value={student._id}>
+                      {student.fullName} — {student.email}
+                    </option>
+                  ))}
+              </select>
+            </div>
+
+            {editingStudentId && (
+              <form className={styles.editForm} onSubmit={handleEditStudentSubmit}>
+                <div className={styles.editFormGrid}>
+                  <div className={styles.editField}>
+                    <label className={styles.editLabel} htmlFor="editFullName">Full Name</label>
+                    <input
+                      id="editFullName"
+                      className={styles.editInput}
+                      name="fullName"
+                      value={editForm.fullName}
+                      onChange={(e) => setEditForm((prev) => ({ ...prev, fullName: e.target.value }))}
+                      maxLength={100}
+                      required
+                    />
+                  </div>
+                  <div className={styles.editField}>
+                    <label className={styles.editLabel} htmlFor="editCollegeName">Institute Name</label>
+                    <input
+                      id="editCollegeName"
+                      className={styles.editInput}
+                      name="collegeName"
+                      value={editForm.collegeName}
+                      onChange={(e) => setEditForm((prev) => ({ ...prev, collegeName: e.target.value }))}
+                      maxLength={150}
+                      required
+                    />
+                  </div>
+                  <div className={styles.editField}>
+                    <label className={styles.editLabel} htmlFor="editRollNumber">Roll Number</label>
+                    <input
+                      id="editRollNumber"
+                      className={styles.editInput}
+                      name="rollNumber"
+                      value={editForm.rollNumber}
+                      onChange={(e) => setEditForm((prev) => ({ ...prev, rollNumber: e.target.value }))}
+                      maxLength={20}
+                      required
+                    />
+                  </div>
+                  <div className={styles.editField}>
+                    <label className={styles.editLabel} htmlFor="editEmail">Email</label>
+                    <input
+                      id="editEmail"
+                      className={styles.editInput}
+                      name="email"
+                      type="email"
+                      value={editForm.email}
+                      onChange={(e) => setEditForm((prev) => ({ ...prev, email: e.target.value }))}
+                      required
+                    />
+                  </div>
+                  <div className={styles.editField}>
+                    <label className={styles.editLabel} htmlFor="editPhone">Phone</label>
+                    <input
+                      id="editPhone"
+                      className={styles.editInput}
+                      name="phone"
+                      type="tel"
+                      value={editForm.phone}
+                      onChange={(e) => setEditForm((prev) => ({ ...prev, phone: e.target.value }))}
+                      maxLength={10}
+                      required
+                    />
+                  </div>
+                </div>
+
+                {editError && <div className={styles.error} role="alert">{editError}</div>}
+                {editSuccess && <div className={styles.editSuccess} role="status">{editSuccess}</div>}
+
+                <button
+                  type="submit"
+                  className={styles.editSubmit}
+                  disabled={editLoading}
+                >
+                  {editLoading ? "Saving..." : "Save Changes"}
+                </button>
+              </form>
+            )}
+
+            {!editingStudentId && editError && (
+              <div className={styles.error} role="alert">{editError}</div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Student Detail Modal */}
       {selectedStudent && (
         <div className={styles.overlay} onClick={() => setSelectedStudent(null)}>
@@ -280,7 +647,7 @@ export default function AdminPanel({ onLogout }) {
             <div className={styles.modalRows}>
               {[
                 ["Full Name", selectedStudent.fullName],
-                ["College", selectedStudent.collegeName],
+                ["Institute Name", selectedStudent.collegeName],
                 ["Roll Number", selectedStudent.rollNumber],
                 ["Email", selectedStudent.email],
                 ["Phone", selectedStudent.phone],
@@ -329,6 +696,81 @@ export default function AdminPanel({ onLogout }) {
               </button>
             </div>
             {screenshotError && <div className={styles.error}>{screenshotError}</div>}
+          </div>
+        </div>
+      )}
+
+      {collegeModalOpen && (
+        <div className={styles.overlay} onClick={() => setCollegeModalOpen(false)}>
+          <div
+            className={`${styles.modal} ${styles.collegeModal}`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              className={styles.closeBtn}
+              onClick={() => setCollegeModalOpen(false)}
+              aria-label="Close college manager"
+            >
+              ✕
+            </button>
+            <h2 className={styles.modalTitle}>Manage Institutes</h2>
+
+            <form className={styles.collegeForm} onSubmit={handleAddCollege}>
+              <input
+                className={styles.collegeInput}
+                type="text"
+                value={collegeName}
+                onChange={(e) => {
+                  setCollegeName(e.target.value);
+                  setCollegeError(null);
+                }}
+                placeholder="Enter institute name"
+                minLength={3}
+                maxLength={150}
+                autoFocus
+              />
+              <button
+                className={styles.collegeSubmit}
+                type="submit"
+                disabled={collegeLoading}
+              >
+                {collegeLoading ? "Saving..." : "Add"}
+              </button>
+            </form>
+
+            {collegeError && (
+              <div className={styles.error} role="alert">{collegeError}</div>
+            )}
+
+            <div className={styles.collegeList}>
+              <input
+                className={styles.collegeSearch}
+                type="search"
+                value={collegeSearch}
+                onChange={(e) => setCollegeSearch(e.target.value)}
+                placeholder="Search institutes..."
+                aria-label="Search institutes"
+              />
+              {colleges.length === 0 ? (
+                <div className={styles.empty}>No institutes added yet.</div>
+              ) : visibleColleges.length === 0 ? (
+                <div className={styles.empty}>No matching names found.</div>
+              ) : (
+                visibleColleges.map((college) => (
+                  <div className={styles.collegeListItem} key={college._id}>
+                    <span className={styles.collegeName}>{college.name}</span>
+                    <button
+                      className={styles.collegeRemove}
+                      type="button"
+                      disabled={collegeLoading}
+                      onClick={() => handleDeleteCollege(college)}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         </div>
       )}

@@ -81,6 +81,186 @@
   cursor: not-allowed;
 }
 
+.collegeBtn {
+  padding: 8px 16px;
+  background: #ede9fe;
+  color: #6d28d9;
+  border: 1.5px solid #8b5cf6;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.collegeBtn:hover {
+  background: #7c3aed;
+  color: white;
+}
+
+.editStudentBtn {
+  padding: 8px 16px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1.5px solid #3b82f6;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+.editStudentBtn:hover:not(:disabled) {
+  background: #2563eb;
+  color: white;
+}
+.editStudentBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.editModal {
+  max-width: 720px;
+}
+.editForm {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 16px;
+}
+.editFormGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.editField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.editLabel {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.editInput {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: white;
+  color: var(--text);
+  outline: none;
+}
+.editInput:focus {
+  border-color: var(--primary);
+}
+.editSubmit {
+  padding: 11px 16px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--primary);
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.editSubmit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+.editSuccess {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: #f0fdf4;
+  color: #15803d;
+  font-size: 14px;
+}
+
+.collegeModal {
+  max-width: 620px;
+}
+.collegeForm {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 1rem;
+}
+.collegeInput {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  outline: none;
+}
+.collegeInput:focus {
+  border-color: var(--primary);
+}
+.collegeSubmit {
+  padding: 10px 14px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--primary);
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.collegeSubmit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+.collegeList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+.collegeSearch {
+  position: sticky;
+  top: 0;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  outline: none;
+  background: white;
+}
+.collegeSearch:focus {
+  border-color: var(--primary);
+}
+.collegeListItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: #f8fafc;
+}
+.collegeName {
+  overflow-wrap: anywhere;
+}
+.collegeRemove {
+  border: 1px solid var(--error);
+  border-radius: var(--radius-sm);
+  background: var(--error-bg);
+  color: var(--error);
+  padding: 6px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.collegeRemove:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .editFormGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Controls */
 .controls {
   display: flex;

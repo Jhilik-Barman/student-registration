@@ -80,7 +80,7 @@ export default function PaymentConfirmation({ student, course, mode }) {
             </div>
 
             <div className={styles.row}>
-              <span className={styles.rowLabel}>College</span>
+              <span className={styles.rowLabel}>Institute Name</span>
               <span className={styles.rowValue}>{student.collegeName}</span>
             </div>
 
@@ -127,7 +127,7 @@ export default function PaymentConfirmation({ student, course, mode }) {
         </div>
 
         <div className={styles.row}>
-          <span className={styles.rowLabel}>College</span>
+          <span className={styles.rowLabel}>Institute Name</span>
           <span className={styles.rowValue}>
             {student.collegeName}
           </span>

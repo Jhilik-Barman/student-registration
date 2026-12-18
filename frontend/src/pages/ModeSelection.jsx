@@ -135,7 +135,7 @@ export default function ModeSelection({ student, course, onComplete, onBack }) {
           <div className={styles.group}>
             <label className={styles.label}>Upload NOC (No Objection Certificate)</label>
             <p className={styles.hint}>
-              Your college must provide a NOC for online internship. Upload it in PDF format (max 5MB).
+              Your institute must provide a NOC for online internship. Upload it in PDF format (max 5MB).
             </p>
             <div className={`${styles.uploadBox} ${nocFile ? styles.uploaded : ""} ${nocError ? styles.uploadError : ""}`}>
               <input

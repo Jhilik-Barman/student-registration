@@ -1,5 +1,45 @@
 const API_BASE = "/api";
 
+export async function getColleges() {
+  const response = await fetch(`${API_BASE}/colleges`);
+  const result = await response.json();
+  return {
+    ok: response.ok,
+    status: response.status,
+    ...result,
+  };
+}
+
+export async function getAdminColleges(token) {
+  const response = await fetch(`${API_BASE}/colleges/admin/all`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const result = await response.json();
+  return { ok: response.ok, status: response.status, ...result };
+}
+
+export async function addCollege(name, token) {
+  const response = await fetch(`${API_BASE}/colleges`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({ name }),
+  });
+  const result = await response.json();
+  return { ok: response.ok, status: response.status, ...result };
+}
+
+export async function deleteCollege(id, token) {
+  const response = await fetch(`${API_BASE}/colleges/${id}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const result = await response.json();
+  return { ok: response.ok, status: response.status, ...result };
+}
+
 // ======================================================
 // Register Student
 // If email already exists, backend will return
@@ -139,6 +179,19 @@ export async function getAdminStudents(token) {
     status: response.status,
     ...result,
   };
+}
+
+export async function updateStudentRecord(studentId, studentData, token) {
+  const response = await fetch(`${API_BASE}/students/${studentId}`, {
+    method: "PUT",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(studentData),
+  });
+  const result = await response.json();
+  return { ok: response.ok, status: response.status, ...result };
 }
 
 // ======================================================
