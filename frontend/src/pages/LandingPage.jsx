@@ -30,7 +30,7 @@ export default function LandingPage({ onStudentClick, onAdminClick }) {
           </div>
           <p className={styles.cardDesc}>
             For students applying for Internship Programs. Register with your
-            college details, select your preferred course, and complete the
+            institute details, select your preferred course, and complete the
             payment process.
           </p>
           <button

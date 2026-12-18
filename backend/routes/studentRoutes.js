@@ -140,6 +140,94 @@ router.get("/", verifyAdmin, async (req, res) => {
 });
 
 // ======================================================
+// PUT /api/students/:id
+// Update editable student registration details - Admin
+// ======================================================
+
+router.put("/:id", verifyAdmin, async (req, res) => {
+  if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+    return res.status(400).json({
+      success: false,
+      message: "Student update data must be an object.",
+    });
+  }
+
+  const editableFields = ["fullName", "collegeName", "rollNumber", "email", "phone"];
+  const unsupportedFields = Object.keys(req.body).filter(
+    (field) => !editableFields.includes(field)
+  );
+
+  if (unsupportedFields.length > 0) {
+    return res.status(400).json({
+      success: false,
+      message: `Unsupported student fields: ${unsupportedFields.join(", ")}`,
+    });
+  }
+
+  const updates = {};
+  for (const field of editableFields) {
+    if (Object.prototype.hasOwnProperty.call(req.body, field)) {
+      if (typeof req.body[field] !== "string") {
+        return res.status(400).json({
+          success: false,
+          message: `${field} must be a string.`,
+        });
+      }
+
+      updates[field] = req.body[field].trim();
+      if (field === "email") updates[field] = updates[field].toLowerCase();
+      if (field === "phone") updates[field] = updates[field].replace(/\s+/g, "");
+    }
+  }
+
+  if (Object.keys(updates).length === 0) {
+    return res.status(400).json({
+      success: false,
+      message: "Provide at least one student field to update.",
+    });
+  }
+
+  try {
+    const student = await Student.findByIdAndUpdate(
+      req.params.id,
+      { $set: updates },
+      { new: true, runValidators: true }
+    );
+
+    if (!student) {
+      return res.status(404).json({
+        success: false,
+        message: "Student not found.",
+      });
+    }
+
+    res.json({
+      success: true,
+      data: student,
+      message: "Student record updated successfully.",
+    });
+  } catch (err) {
+    if (err.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: "That email or phone number is already used by another student.",
+      });
+    }
+    if (err.name === "ValidationError" || err.name === "CastError") {
+      return res.status(400).json({
+        success: false,
+        message: err.message,
+      });
+    }
+    console.error("Update student error:", err);
+    res.status(500).json({
+      success: false,
+      message: "Unable to update student record.",
+    });
+  }
+});
+
+// ======================================================
 // GET /api/students/:id/noc
 // View NOC file
 // ======================================================

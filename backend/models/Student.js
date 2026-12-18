@@ -14,10 +14,10 @@ const studentSchema = new mongoose.Schema(
     },
     collegeName: {
       type: String,
-      required: [true, "College name is required"],
+      required: [true, "Institute name is required"],
       trim: true,
-      minlength: [3, "College name must be at least 3 characters"],
-      maxlength: [150, "College name must not exceed 150 characters"],
+      minlength: [3, "Institute name must be at least 3 characters"],
+      maxlength: [150, "Institute name must not exceed 150 characters"],
     },
     rollNumber: {
       type: String,

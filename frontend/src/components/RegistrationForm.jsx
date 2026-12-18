@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import FormInput from "./FormInput";
 import BackButton from "./BackButton";
@@ -13,131 +13,10 @@ import {
 import {
   registerStudent,
   getStudentByEmail,
+  getColleges,
 } from "../utils/api";
 
 import styles from "./RegistrationForm.module.css";
-
-// ======================================================
-// College List
-// ======================================================
-
-const KOLKATA_COLLEGES = [
-  "Jadavpur University",
-  "Bengal Engineering and Science University (IIEST Shibpur)",
-  "Kalyani Government Engineering College",
-  "Engineering Institute For Junior Executives, Howrah",
-  "Jalpaiguri Government Engineering College",
-  "Cooch Behar Government Engineering College",
-  "MCKV Institute of Engineering (MCKVIE)",
-  "Bankura Unnayani Institute of Engineering",
-  "Midnapore College of Engineering and Technology",
-  "Government College of Engineering and Leather Technology (GCELT)",
-  "Government College of Engineering and Textile Technology Berhampore",
-  "Government College of Engineering and Textile Technology Serampore",
-  "Hooghly Engineering and Technology College",
-  "Institute of Technology and Marine Engineering (ITME)",
-  "Dr. B.C. Roy Engineering College",
-  "Netaji Subhas Engineering College",
-  "RCC Institute of Information Technology",
-  "Heritage Institute of Technology",
-  "Institute of Engineering & Management (IEM Salt Lake)",
-  "Institute of Engineering & Management (IEM Ashram More)",
-  "Techno India University",
-  "Techno International New Town",
-  "Techno International Batanagar",
-  "Techno India College of Technology",
-  "Narula Institute of Technology",
-  "Guru Nanak Institute of Technology",
-  "Meghnad Saha Institute of Technology",
-  "Future Institute of Engineering and Management",
-  "JIS College of Engineering",
-  "JIS University",
-  "Brainware University",
-  "Sister Nivedita University",
-  "Swami Vivekananda University",
-  "University of Engineering and Management (UEM Kolkata)",
-  "Calcutta Institute of Engineering and Management (CIEM)",
-  "Pailan College of Management and Technology",
-  "Dream Institute of Technology",
-  "Abacus Institute of Engineering and Management",
-  "Camellia Institute of Technology",
-  "Supreme Knowledge Foundation Group of Institutions",
-  "Budge Budge Institute of Technology",
-  "Seacom Engineering College",
-  "Bharat Technology",
-  "Bengal College of Engineering and Technology (BCET Durgapur)",
-  "Calcutta Institute of Technology (CIT Uluberia)",
-  "Academy of Technology",
-  "Regent Education and Research Foundation",
-  "Asansol Engineering College",
-  "Dr. Sudhir Chandra Sur Degree Engineering College",
-  "Durgapur Institute of Advanced Technology and Management",
-  "Global Institute of Management and Technology",
-  "Haldia Institute of Technology",
-  "Birbhum Institute of Engineering and Technology",
-  "Murshidabad College of Engineering and Technology",
-  "North Bengal Institute of Technology",
-  "Siliguri Institute of Technology",
-  "Dumkal Institute of Engineering and Technology",
-  "Elitte Institute of Engineering and Management",
-  "Mallabhum Institute of Technology",
-  "Calcutta University",
-  "Presidency University",
-  "Rabindra Bharati University",
-  "West Bengal State University",
-  "Vidyasagar University",
-  "Burdwan University",
-  "North Bengal University",
-  "Kalyani University",
-  "Visva-Bharati University",
-  "MAKAUT (Maulana Abul Kalam Azad University of Technology)",
-  "West Bengal University of Health Sciences",
-  "Aliah University",
-  "Diamond Harbour Women's University",
-  "Kazi Nazrul University",
-  "Sidho-Kanho-Birsha University",
-  "Cooch Behar Panchanan Barma University",
-  "Bankura University",
-  "Raiganj University",
-  "Calcutta Medical College",
-  "R.G. Kar Medical College",
-  "NRS Medical College",
-  "IPGMER (SSKM Hospital)",
-  "Murshidabad Medical College",
-  "Midnapore Medical College",
-  "Bankura Sammilani Medical College",
-  "North Bengal Medical College",
-  "Burdwan Medical College",
-  "Malda Medical College",
-  "ESIC Medical College Joka",
-  "KPC Medical College",
-  "St. Xavier's College Kolkata",
-  "Presidency College Kolkata",
-  "Scottish Church College",
-  "Bethune College",
-  "Lady Brabourne College",
-  "Loreto College",
-  "City College Kolkata",
-  "Asutosh College",
-  "Maulana Azad College",
-  "Vidyasagar College",
-  "Surendranath College",
-  "Bangabasi College",
-  "The Bhawanipur Education Society College",
-  "Ramakrishna Mission Residential College (Narendrapur)",
-  "Chandernagore College",
-  "Serampore College",
-  "Hooghly Mohsin College",
-  "Burdwan Raj College",
-  "IIM Calcutta",
-  "IISWBM Kolkata",
-  "Globsyn Business School",
-  "Future Business School",
-  "Calcutta Business School",
-  "Bengal Institute of Business Studies",
-  "International Management Institute Kolkata",
-  "Other",
-];
 
 // ======================================================
 // Initial State
@@ -172,6 +51,34 @@ const initialTouched = {
 // ======================================================
 
 export default function RegistrationForm({ onRegistered, onBack, student }) {
+  const [collegeOptions, setCollegeOptions] = useState([]);
+  const [collegeLoadError, setCollegeLoadError] = useState("");
+  const [collegeLoading, setCollegeLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    getColleges()
+      .then((result) => {
+        if (!result.ok) {
+          throw new Error(result.message || "Unable to load institute list.");
+        }
+        if (active) {
+          setCollegeOptions(result.data.map((college) => college.name));
+        }
+      })
+      .catch((error) => {
+        if (active) {
+          setCollegeLoadError(error.message || "Unable to load institute list.");
+        }
+      })
+      .finally(() => {
+        if (active) setCollegeLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const [form, setForm] = useState(() => student ? {
     fullName: student.fullName || "",
     email: student.email || "",
@@ -208,13 +115,13 @@ export default function RegistrationForm({ onRegistered, onBack, student }) {
   // Filter Colleges
   // ====================================================
 
-  const filteredColleges = search
-    ? KOLKATA_COLLEGES.filter((college) =>
-        college
-          .toLowerCase()
-          .includes(search.toLowerCase())
-      )
-    : KOLKATA_COLLEGES;
+  const filteredColleges = collegeOptions
+    .filter((college) =>
+      college.toLowerCase().includes(search.trim().toLowerCase())
+    )
+    .sort((a, b) =>
+      a.localeCompare(b, undefined, { sensitivity: "base" })
+    );
 
   // ====================================================
   // Validation
@@ -236,7 +143,7 @@ export default function RegistrationForm({ onRegistered, onBack, student }) {
     if (field === "collegeName") {
       return value.trim()
         ? ""
-        : "Please select your college";
+        : "Please select your institute";
     }
 
     if (field === "rollNumber") {
@@ -597,7 +504,7 @@ export default function RegistrationForm({ onRegistered, onBack, student }) {
 
         <div className={styles.group}>
           <label className={styles.label}>
-            College Name
+            Institute Name
           </label>
 
           <div className={styles.autocomplete}>
@@ -609,7 +516,7 @@ export default function RegistrationForm({ onRegistered, onBack, student }) {
                   ? styles.hasError
                   : ""
               }`}
-              placeholder="Click or type to search college..."
+              placeholder="Click or type to search institute..."
               value={search}
               onChange={(e) => {
                 setSearch(e.target.value);
@@ -640,7 +547,9 @@ export default function RegistrationForm({ onRegistered, onBack, student }) {
                   styles.dropdownList
                 }
               >
-                {filteredColleges.length >
+                {collegeLoading ? (
+                  <li className={styles.dropdownEmpty}>Loading institute list...</li>
+                ) : filteredColleges.length >
                 0 ? (
                   filteredColleges.map(
                     (college) => (
@@ -665,12 +574,16 @@ export default function RegistrationForm({ onRegistered, onBack, student }) {
                       styles.dropdownEmpty
                     }
                   >
-                    No college found
+                    No matching institute found
                   </li>
                 )}
               </ul>
             )}
           </div>
+
+          {collegeLoadError && (
+            <p className={styles.errorText} role="alert">{collegeLoadError}</p>
+          )}
 
           {touched.collegeName &&
             errors.collegeName && (
@@ -701,7 +614,7 @@ export default function RegistrationForm({ onRegistered, onBack, student }) {
 
         {showOtherInput && (
           <FormInput
-            label="Enter Your College Name"
+            label="Enter Institute Name"
             id="collegeName"
             type="text"
             value={form.collegeName}
@@ -712,7 +625,7 @@ export default function RegistrationForm({ onRegistered, onBack, student }) {
                 ? errors.collegeName
                 : ""
             }
-            placeholder="Type your college name"
+            placeholder="Type your institute name"
             maxLength={150}
           />
         )}
